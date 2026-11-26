@@ -24,7 +24,7 @@ deploy on Vercel with default settings.
 | `src/components/` | UI components for the page. |
 | `src/app/page.tsx`, `src/app/layout.tsx`, `src/app/globals.css` | The page, root layout and global styles. |
 | `src/app/api/submit/route.ts` | `POST /api/submit` — validates a response, saves it to Supabase and (optionally) emails it. |
-| `src/app/admin/`, `src/components/admin/` | The admin panel: login page, responses, charts, PNG / Excel / CSV export. |
+| `src/app/admin/`, `src/components/admin/` | The admin panel: login page, responses, charts, PNG / Excel / PowerPoint / CSV export. |
 | `src/lib/answers.ts` | Shared answer types and validation, used by both the browser and the server. |
 | `src/lib/responses.ts` | Server-only Supabase data layer: save, list and delete responses. |
 | `src/lib/admin-auth.ts` | Admin login and the signed session cookie. |
@@ -110,6 +110,11 @@ example `q1-2`) and the free text, keyed by question id.
   per question in the site's own colours. Each chart, or the whole results
   board, can be downloaded as a PNG image; all responses can be exported as
   an Excel workbook (Responses, Summary, Suggestions sheets) or a CSV file.
+- "Export PowerPoint" (`/admin/export/pptx`, built in `src/lib/admin-pptx.ts`)
+  downloads an editable results deck: cover, at-a-glance numbers with a
+  responses-per-day chart, top answers, then one slide per question and the
+  suggestions. Charts are native PowerPoint charts (right-click → Edit Data),
+  and all text and tables are editable.
 - `src/proxy.ts` redirects signed-out visitors of `/admin` to the login page;
   every admin page, action and export also checks the session itself.
 - Choose a long, unique password: anyone who can sign in can read every

@@ -43,6 +43,9 @@ export function AdminHeader({ canExport }: { canExport: boolean }) {
               <DownloadIcon />
               Export Excel
             </a>
+            <a href="/admin/export/pptx" download className="admin-btn">
+              Export PowerPoint
+            </a>
             <a href="/admin/export" download className="admin-btn">
               Export CSV
             </a>
