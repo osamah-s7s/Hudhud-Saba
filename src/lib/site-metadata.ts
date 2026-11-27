@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { site } from "@/data/survey";
+import { credits, site } from "@/data/survey";
 
 /**
  * Absolute base URL for metadata (Open Graph / Twitter image URLs must be
@@ -49,6 +49,8 @@ export const siteMetadata: Metadata = {
   title: { default: title, template: `%s · ${site.name}` },
   description,
   applicationName: site.name,
+  authors: [{ name: credits.name }],
+  creator: credits.name,
   openGraph: {
     type: "website",
     siteName: site.name,

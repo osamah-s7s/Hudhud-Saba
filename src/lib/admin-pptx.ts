@@ -11,7 +11,7 @@
  * imported from a client component.
  */
 import PptxGenJS from "pptxgenjs";
-import { questions, sections, site } from "@/data/survey";
+import { credits, questions, sections, site } from "@/data/survey";
 import { INK, describeChart, sliceColors } from "@/lib/admin-charts";
 import {
   ADMIN_TIME_ZONE_LABEL,
@@ -84,12 +84,15 @@ const topic = (stat: QuestionStat) => TOPICS[stat.id] ?? stat.prompt;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * "17%": count / base, rounded half up the way a "0%" number format rounds it.
- * Pies plot count / base as their value with that format, so a table built
- * with this always shows the same figure as the pie beside it. (PowerPoint's
- * own "show percentage" labels use a different, undocumented rounding.)
+ * 17 for 4 of 23: count / base as a whole percentage, rounded half up the way
+ * a "0%" number format rounds it. Charts plot count / base with that format,
+ * so every table and sentence built with this shows the same figure as the
+ * chart. (PowerPoint's own "show percentage" labels round their own way.)
+ * Each option is rounded on its own, so options with equal counts always show
+ * equal percentages; a question can then add up to 99% or 101%, which its
+ * slide says when it happens.
  */
-const wholePercent = (count: number, base: number) => (base > 0 ? `${Math.round((count * 100) / base)}%` : "0%");
+const pct = (count: number, base: number) => (base > 0 ? Math.round((count * 100) / base) : 0);
 
 /** Arabic or Urdu script: such a suggestion is laid out right to left. */
 const RTL_SCRIPT = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
@@ -114,11 +117,11 @@ function defineMasters(pptx: PptxGenJS) {
       },
       {
         text: {
-          text: `${site.name}  ·  SURVEY RESULTS`,
+          text: `${site.name}  ·  SURVEY RESULTS  ·  ${credits.copyrightShort.toUpperCase()}`,
           options: {
             x: MX,
             y: FOOTER_Y + 0.06,
-            w: 8,
+            w: CONTENT_W - 1.2,
             h: 0.34,
             fontFace: SANS,
             fontSize: 9,
@@ -264,7 +267,7 @@ function addCoverSlide(pptx: PptxGenJS, count: number, exported: string) {
 
   slide.addText(site.arabicName, {
     x: MX,
-    y: 1.05,
+    y: 0.6,
     w: CONTENT_W,
     h: 0.95,
     fontFace: ARABIC,
@@ -277,10 +280,10 @@ function addCoverSlide(pptx: PptxGenJS, count: number, exported: string) {
     lang: "ar-SA",
     margin: 0,
   });
-  kicker(slide, site.name, MX, 2.08, CONTENT_W, "center");
+  kicker(slide, site.name, MX, 1.63, CONTENT_W, "center");
   slide.addText("Survey Results", {
     x: MX,
-    y: 2.55,
+    y: 2.1,
     w: CONTENT_W,
     h: 1.15,
     fontFace: SERIF,
@@ -292,7 +295,7 @@ function addCoverSlide(pptx: PptxGenJS, count: number, exported: string) {
   });
   slide.addText(site.tagline, {
     x: MX,
-    y: 3.72,
+    y: 3.27,
     w: CONTENT_W,
     h: 0.45,
     fontFace: SANS,
@@ -302,10 +305,10 @@ function addCoverSlide(pptx: PptxGenJS, count: number, exported: string) {
     valign: "middle",
     margin: 0,
   });
-  goldRule(slide, 4.55, W / 2 - 2.2, 4.4, 20);
+  goldRule(slide, 4.05, W / 2 - 2.2, 4.4, 20);
   slide.addText(site.kicker, {
     x: MX,
-    y: 4.8,
+    y: 4.27,
     w: CONTENT_W,
     h: 0.36,
     fontFace: SANS,
@@ -317,11 +320,53 @@ function addCoverSlide(pptx: PptxGenJS, count: number, exported: string) {
   });
   slide.addText(`${plural(count, "response")}  ·  exported ${exported}  ·  ${ADMIN_TIME_ZONE_LABEL}`, {
     x: MX,
-    y: 5.2,
+    y: 4.65,
     w: CONTENT_W,
     h: 0.34,
     fontFace: SANS,
     fontSize: 12,
+    color: C.muted,
+    align: "center",
+    valign: "middle",
+    margin: 0,
+  });
+
+  // Author credit and copyright.
+  kicker(slide, credits.label, MX, 5.4, CONTENT_W, "center");
+  slide.addText(credits.name, {
+    x: MX,
+    y: 5.72,
+    w: CONTENT_W,
+    h: 0.5,
+    fontFace: SERIF,
+    fontSize: 24,
+    color: C.sand,
+    align: "center",
+    valign: "middle",
+    margin: 0,
+  });
+  slide.addText(
+    `${credits.programme}  ·  ${credits.studentIdLabel} ${credits.studentId}  ·  ${credits.university}, ${credits.place}`,
+    {
+      x: MX,
+      y: 6.24,
+      w: CONTENT_W,
+      h: 0.32,
+      fontFace: SANS,
+      fontSize: 12,
+      color: C.muted,
+      align: "center",
+      valign: "middle",
+      margin: 0,
+    },
+  );
+  slide.addText(credits.copyright, {
+    x: MX,
+    y: 6.86,
+    w: CONTENT_W,
+    h: 0.28,
+    fontFace: SANS,
+    fontSize: 10,
     color: C.muted,
     align: "center",
     valign: "middle",
@@ -429,8 +474,7 @@ function topAnswer(stat: QuestionStat): { label: string; percent: string } {
   const best = Math.max(...stat.options.map((o) => o.count));
   const leaders = stat.options.filter((o) => o.count === best);
   // Single choice: share of answers (as on its pie); multi: share of respondents (as on its bars).
-  const percent =
-    stat.kind === "multi" ? formatPercent(leaders[0].percent) : wholePercent(leaders[0].count, stat.selections);
+  const percent = `${pct(leaders[0].count, stat.kind === "multi" ? stat.answered : stat.selections)}%`;
   return { label: leaders.map((o) => o.label).join(" / "), percent };
 }
 
@@ -608,7 +652,12 @@ function addPieWithTable(slide: Slide, stat: QuestionStat, top: number) {
       w: 5.6,
       h: FOOTER_Y - top - 0.1,
       chartColors: shown.map((o) => o.color),
-      firstSliceAng: 0,
+      // Start at 3 o'clock: the small options, usually last in survey order,
+      // then end on the right-hand side, where their labels stack vertically
+      // instead of colliding side by side across the top.
+      firstSliceAng: 90,
+      // Keep a margin around the pie so outside labels never touch it or the edge.
+      layout: { x: 0.14, y: 0.12, w: 0.72, h: 0.76 },
       dataBorder: { pt: 1.5, color: C.night },
       showLegend: false,
       // The value is already the share; "show percentage" would re-round it its own way.
@@ -646,21 +695,205 @@ function addPieWithTable(slide: Slide, stat: QuestionStat, top: number) {
       },
       bodyCell(o.label),
       bodyCell(String(o.count), { align: "right", color: C.muted }),
-      bodyCell(wholePercent(o.count, stat.selections), { align: "right", bold: true }),
+      bodyCell(`${pct(o.count, stat.selections)}%`, { align: "right", bold: true }),
     ]);
   });
   const tableX = 6.35;
+  const tableY = top + 0.15;
+  const rowH = 0.38;
   slide.addTable(rows, {
     x: tableX,
-    y: top + 0.2,
+    y: tableY,
     w: W - MX - tableX,
     colW: [0.32, 4.16, 0.95, 0.95],
-    rowH: 0.44,
+    rowH,
     margin: [3, 8, 3, 8],
+  });
+
+  // What the results show, in the space under the table.
+  const panelY = tableY + rowH * rows.length + 0.28;
+  const total = stat.options.reduce((sum, o) => sum + pct(o.count, stat.selections), 0);
+  addResultsPanel(slide, describeSingle(stat), {
+    x: tableX,
+    y: panelY,
+    w: W - MX - tableX,
+    h: FOOTER_Y - 0.16 - panelY,
+    note: total === 100 ? undefined : `Each percentage is rounded on its own, so together they add up to ${total}%.`,
   });
 }
 
-/** Select all that apply: native horizontal bars of % of respondents, largest first. */
+/* ---------- written summaries ---------- */
+
+const q = (label: string) => `“${label}”`;
+
+/** Answers worth adding up for a headline, per single-choice question. */
+const GROUPS: Record<string, { ids: string[]; sentence: (percent: number) => string }> = {
+  q1: { ids: ["q1-1", "q1-2"], sentence: (p) => `${p}% of respondents are aged 35 or under.` },
+  q3: { ids: ["q3-1", "q3-2"], sentence: (p) => `${p}% visit museums or heritage sites at least once a month.` },
+  q4: { ids: ["q4-1", "q4-2"], sentence: (p) => `${p}% are at least somewhat familiar with Yemeni culture and heritage.` },
+  q5: { ids: ["q5-1", "q5-2"], sentence: (p) => `${p}% would or might visit such a centre.` },
+  q11: { ids: ["q11-1", "q11-2"], sentence: (p) => `${p}% rate comfortable seating and rest as important or very important.` },
+  q12: { ids: ["q12-1", "q12-2"], sentence: (p) => `${p}% rate good lighting as important or very important.` },
+};
+
+/** "A", "A or B", "A, B or 2 other options". */
+function orList(labels: string[]): string {
+  const quoted = labels.map(q);
+  if (quoted.length <= 2) return quoted.join(" or ");
+  return `${quoted.slice(0, 2).join(", ")} or ${plural(quoted.length - 2, "other option")}`;
+}
+
+/** "A and B", "A, B and C", "A, B, C and 2 other options". */
+function andList(labels: string[]): string {
+  const quoted = labels.map(q);
+  if (quoted.length <= 2) return quoted.join(" and ");
+  if (quoted.length === 3) return `${quoted.slice(0, 2).join(", ")} and ${quoted[2]}`;
+  return `${quoted.slice(0, 3).join(", ")} and ${plural(quoted.length - 3, "other option")}`;
+}
+
+/** Two to four plain sentences on a single-choice question, using the slide's own figures. */
+export function describeSingle(stat: QuestionStat): string[] {
+  const n = stat.answered;
+  const items = stat.options
+    .map((o, index) => ({ ...o, index, p: pct(o.count, stat.selections) }))
+    .sort((a, b) => b.count - a.count || a.index - b.index);
+  const [first, second] = items;
+  const leaders = items.filter((o) => o.count === first.count);
+  const out: string[] = [];
+
+  if (leaders.length > 1) {
+    out.push(
+      `${andList(leaders.map((o) => o.label))} are joint top answers, each chosen by ${first.count} of ${n} respondents (${first.p}%).`,
+    );
+  } else if (first.p > 50) {
+    out.push(`A clear majority, ${first.p}% (${first.count} of ${n}), chose ${q(first.label)}.`);
+  } else if (second && first.p - second.p <= 5) {
+    out.push(`Answers are closely split between ${q(first.label)} (${first.p}%) and ${q(second.label)} (${second.p}%).`);
+  } else {
+    out.push(
+      `${q(first.label)} is the most common answer at ${first.p}% (${first.count} of ${n})` +
+        (second ? `, ahead of ${q(second.label)} at ${second.p}%.` : "."),
+    );
+  }
+
+  const group = GROUPS[stat.id];
+  if (group) {
+    const count = stat.options.filter((o) => group.ids.includes(o.id)).reduce((sum, o) => sum + o.count, 0);
+    out.push(group.sentence(pct(count, n)));
+  } else if (second && first.p <= 50 && leaders.length === 1 && pct(first.count + second.count, n) >= 70) {
+    out.push(`Together, these two answers account for ${pct(first.count + second.count, n)}% of responses.`);
+  }
+
+  if (items.length > 2) {
+    const none = items.filter((o) => o.count === 0);
+    const last = items[items.length - 1];
+    if (none.length > 0) out.push(`No one chose ${orList(none.map((o) => o.label))}.`);
+    else if (last.count !== items[items.length - 2].count) {
+      out.push(`${q(last.label)} was the least chosen (${last.p}%, ${last.count} of ${n}).`);
+    }
+  }
+  return out;
+}
+
+/** Three to five plain sentences on a "select all that apply" question, using the slide's own figures. */
+export function describeMulti(stat: QuestionStat): string[] {
+  const n = stat.answered;
+  const exclusiveIds = new Set(
+    questions.find((item) => item.id === stat.id)?.options.filter((o) => o.exclusive).map((o) => o.id) ?? [],
+  );
+  const items = stat.options
+    .map((o, index) => ({ ...o, index, p: pct(o.count, n) }))
+    .sort((a, b) => b.count - a.count || a.index - b.index);
+  const ranked = items.filter((o) => !exclusiveIds.has(o.id));
+  const exclusive = items.filter((o) => exclusiveIds.has(o.id));
+  const first = ranked[0];
+  const out: string[] = [];
+
+  if (first && first.count > 0) {
+    const leaders = ranked.filter((o) => o.count === first.count);
+    out.push(
+      leaders.length === 1
+        ? `${q(first.label)} was chosen most often, by ${first.p}% of respondents (${first.count} of ${n}).`
+        : `${andList(leaders.map((o) => o.label))} were chosen most often, each by ${first.p}% of respondents (${first.count} of ${n}).`,
+    );
+    const next = ranked.slice(leaders.length, leaders.length + 2).filter((o) => o.count > 0);
+    if (next.length > 0) {
+      out.push(
+        `${leaders.length === 1 ? "It is" : "They are"} followed by ${next.map((o) => `${q(o.label)} (${o.p}%)`).join(" and ")}.`,
+      );
+    }
+  }
+  for (const o of exclusive) {
+    if (o.count > 0) out.push(`${o.p}% chose ${q(o.label)}.`);
+  }
+
+  const average = stat.selections / n;
+  out.push(
+    average < 1.05
+      ? "Most respondents picked a single option."
+      : `On average, each respondent picked ${average.toFixed(1)} options.`,
+  );
+
+  const none = ranked.filter((o) => o.count === 0);
+  const last = ranked[ranked.length - 1];
+  if (none.length > 0) out.push(`No one chose ${orList(none.map((o) => o.label))}.`);
+  else if (last && ranked.length > 3 && last.count !== ranked[ranked.length - 2].count) {
+    out.push(`${q(last.label)} was chosen least (${last.p}%).`);
+  }
+  return out;
+}
+
+/**
+ * A panel headed "What the results show" holding the sentences, its type size
+ * picked so the estimated text fits the box (servers cannot measure text).
+ */
+function addResultsPanel(
+  slide: Slide,
+  sentences: string[],
+  box: { x: number; y: number; w: number; h: number; note?: string },
+) {
+  if (sentences.length === 0 || box.h < 0.6) return;
+  const body = sentences.join(" ");
+  const innerW = box.w - 0.4;
+  // Largest size (16pt down to 10pt) whose estimated text fits; the box then
+  // shrinks to the text instead of leaving an empty panel.
+  const textHeight = (size: number) => {
+    const charsPerLine = (innerW * 72) / (size * 0.5);
+    const lines = estimateLines(body, charsPerLine) + (box.note ? 1.2 : 0);
+    return 0.42 + (lines * size * 1.3) / 72 + 0.25;
+  };
+  let size = 16;
+  while (size > 10 && textHeight(size) > box.h) size -= 0.5;
+  const height = Math.min(box.h, Math.max(1.1, textHeight(size)));
+  const runs: PptxGenJS.TextProps[] = [
+    {
+      text: "WHAT THE RESULTS SHOW",
+      options: { fontFace: SANS, fontSize: 9, bold: true, color: C.goldLight, charSpacing: 1.5, breakLine: true, paraSpaceAfter: 4 },
+    },
+    {
+      text: body,
+      options: { fontFace: SANS, fontSize: size, color: C.sand, breakLine: Boolean(box.note), lineSpacingMultiple: 1.1 },
+    },
+  ];
+  if (box.note) {
+    runs.push({ text: box.note, options: { fontFace: SANS, fontSize: 9, italic: true, color: C.muted, paraSpaceBefore: 4 } });
+  }
+  slide.addText(runs, {
+    x: box.x,
+    y: box.y,
+    w: box.w,
+    h: height,
+    fill: { color: C.panel },
+    line: { color: C.edge, width: 0.75 },
+    valign: "top",
+    margin: [10, 14, 10, 14],
+  });
+}
+
+/** Width of the bar chart on "select all that apply" slides; the results panel takes the rest. */
+const BAR_CHART_W = 8.5;
+
+/** Select all that apply: native horizontal bars of % of respondents, largest first, beside a written summary. */
 function addRankedBars(slide: Slide, stat: QuestionStat, top: number) {
   // A bar chart draws its first category at the bottom: feed it smallest first so the largest is on top.
   const ranked = [...stat.options].sort((a, b) => a.percent - b.percent || b.label.localeCompare(a.label));
@@ -678,7 +911,7 @@ function addRankedBars(slide: Slide, stat: QuestionStat, top: number) {
     {
       x: MX - 0.1,
       y: top - 0.04,
-      w: CONTENT_W + 0.2,
+      w: BAR_CHART_W,
       h: FOOTER_Y - top - 0.1,
       barDir: "bar",
       barGapWidthPct: 45,
@@ -703,6 +936,15 @@ function addRankedBars(slide: Slide, stat: QuestionStat, top: number) {
       altText: describeChart(stat),
     },
   );
+
+  // What the results show, to the right of the bars.
+  const panelX = MX + BAR_CHART_W + 0.15;
+  addResultsPanel(slide, describeMulti(stat), {
+    x: panelX,
+    y: top + 0.15,
+    w: W - MX - panelX,
+    h: FOOTER_Y - top - 0.35,
+  });
 }
 
 /** Rough line count of a text box (no text measuring on the server). */
@@ -794,8 +1036,8 @@ export async function buildResultsDeck(responses: StoredResponse[]): Promise<Arr
   const now = new Date();
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE";
-  pptx.author = "Hudhud Saba";
-  pptx.company = "Hudhud Saba";
+  pptx.author = credits.name;
+  pptx.company = credits.university;
   pptx.title = "Hudhud Saba — Survey Results";
   pptx.subject = site.tagline;
   defineMasters(pptx);

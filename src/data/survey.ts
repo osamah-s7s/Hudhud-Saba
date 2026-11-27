@@ -51,6 +51,23 @@ export const site = {
   journey: { fromLabel: "From", from: "Yemen", toLabel: "To", to: "Pakistan" },
 } as const;
 
+/**
+ * Author credit and copyright: shown in the site footer and in the
+ * PowerPoint and Excel exports, so all three always say the same thing.
+ */
+export const credits = {
+  label: "Thesis research by",
+  name: "Aya Abdullah",
+  studentIdLabel: "Student ID",
+  studentId: "F2023220009",
+  programme: "BS Interior Design",
+  university: "University of Management and Technology (UMT)",
+  place: "Lahore, Pakistan",
+  copyright: "© 2026 Aya Abdullah. All rights reserved.",
+  /** For tight spaces such as a slide footer. */
+  copyrightShort: "© 2026 Aya Abdullah",
+} as const;
+
 /** Numbered pins on the hero illustration. x / y are % of the image. */
 export const heroPins = [
   { number: 1, label: "Sana'a", x: 90.4, y: 43.0, labelSide: "left" },

@@ -7,7 +7,7 @@
  * client component.
  */
 import ExcelJS from "exceljs";
-import { questions, site } from "@/data/survey";
+import { credits, questions, site } from "@/data/survey";
 import { formatAnswer, isAnswered } from "@/lib/answers";
 import { INK, sliceColors } from "@/lib/admin-charts";
 import {
@@ -90,6 +90,10 @@ function createSheet(workbook: ExcelJS.Workbook, options: SheetOptions): ExcelJS
     properties: { tabColor: { argb: options.tab }, defaultRowHeight: 18 },
     views: [{ showGridLines: false, zoomScale: 100 }],
     pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+    // Printed on every page: author credit and copyright left, page number right.
+    headerFooter: {
+      oddFooter: `&L&8${credits.copyright}  ·  ${credits.programme}, ${credits.university}, ${credits.place}&R&8Page &P of &N`,
+    },
   });
 
   const widths = [3, ...options.widths];
@@ -203,6 +207,7 @@ function addSummarySheet(workbook: ExcelJS.Workbook, responses: StoredResponse[]
     cell.value = "No responses yet.";
     cell.font = sans(11, C.muted);
     cell.alignment = { vertical: "middle", wrapText: false };
+    writeCredits(sheet, row + 3);
     return;
   }
 
@@ -221,6 +226,26 @@ function addSummarySheet(workbook: ExcelJS.Workbook, responses: StoredResponse[]
 
     for (const question of section.questions) row = writeQuestionBlock(sheet, question, row);
   }
+  writeCredits(sheet, row);
+}
+
+/** Author credit and copyright under a gold rule (Summary sheet, columns B–G). */
+function writeCredits(sheet: ExcelJS.Worksheet, start: number) {
+  for (let column = 2; column <= 7; column += 1) sheet.getCell(start, column).border = { top: hairline(C.gold) };
+  const lines: Array<[text: string, font: Partial<ExcelJS.Font>, height: number]> = [
+    [spaced(credits.label), sans(9, C.goldLight, true), 26],
+    [credits.name, serif(16, C.sand), 26],
+    [`${credits.programme}  ·  ${credits.studentIdLabel} ${credits.studentId}`, sans(10, C.muted), 18],
+    [`${credits.university}, ${credits.place}`, sans(10, C.muted), 18],
+    [credits.copyright, sans(9, C.muted), 24],
+  ];
+  lines.forEach(([text, font, height], i) => {
+    const cell = sheet.getCell(start + 1 + i, 2);
+    cell.value = text;
+    cell.font = font;
+    cell.alignment = { vertical: "middle", wrapText: false };
+    sheet.getRow(start + 1 + i).height = height;
+  });
 }
 
 /** One question: kicker, serif prompt, note, then a small table with colour swatches and bars. */
@@ -470,11 +495,12 @@ function addSuggestionsSheet(workbook: ExcelJS.Workbook, responses: StoredRespon
 export async function buildResponsesWorkbook(responses: StoredResponse[]): Promise<ArrayBuffer> {
   const now = new Date();
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Hudhud Saba";
+  workbook.creator = credits.name;
+  workbook.company = credits.university;
   workbook.created = now;
 
   const count = `${responses.length} ${responses.length === 1 ? "response" : "responses"}`;
-  const stamp = `${site.tagline}  ·  ${count}  ·  exported ${formatSortableDateTime(now.toISOString())}  ·  ${ADMIN_TIME_ZONE_LABEL}`;
+  const stamp = `${site.tagline}  ·  ${count}  ·  exported ${formatSortableDateTime(now.toISOString())}  ·  ${ADMIN_TIME_ZONE_LABEL}  ·  ${credits.copyrightShort}`;
 
   // Summary first: it is the sheet the workbook opens on.
   addSummarySheet(workbook, responses, now, stamp);

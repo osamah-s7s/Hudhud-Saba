@@ -1,4 +1,5 @@
 import { ui } from "@/data/survey";
+import { Credits } from "@/components/landing/Credits";
 import { Hero } from "@/components/landing/Hero";
 import { Letter } from "@/components/landing/Letter";
 import { Qamariya } from "@/components/landing/Qamariya";
@@ -22,6 +23,7 @@ export default function Home() {
             <Letter />
             <Questionnaire />
           </main>
+          <Credits />
         </>
       }
     />
